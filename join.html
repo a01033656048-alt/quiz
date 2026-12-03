@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>라이브 퀴즈쇼 - 학생 참여</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 1. 입장 화면 -->
+  <div id="joinScreen" class="container-narrow">
+    <div class="card text-center">
+      <h1 class="title-main">퀴즈방 입장</h1>
+      <p class="subtitle">강사님이 알려준 4자리 방 코드와 닉네임을 입력하세요.</p>
+
+      <div class="form-group">
+        <label class="form-label" for="roomCodeInput">4자리 참여 코드</label>
+        <input
+          type="text"
+          id="roomCodeInput"
+          class="input-box"
+          maxlength="4"
+          inputmode="numeric"
+          placeholder="예: 1234"
+        >
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="nicknameInput">닉네임 (최대 10자)</label>
+        <input
+          type="text"
+          id="nicknameInput"
+          class="input-box"
+          maxlength="10"
+          placeholder="닉네임을 입력하세요"
+        >
+      </div>
+
+      <button type="button" id="joinBtn" class="btn">입장하기</button>
+
+      <div id="joinErrorBox" class="status-msg status-error hidden"></div>
+    </div>
+  </div>
+
+  <!-- 2. 대기실 화면 -->
+  <div id="waitingScreen" class="container-narrow hidden">
+    <div class="card text-center">
+      <h1 class="title-main">입장 완료!</h1>
+      <p class="subtitle">강사님이 게임을 시작할 때까지 잠시 기다려 주세요.</p>
+
+      <div class="room-code-box">
+        <div class="form-label">내 닉네임</div>
+        <div id="waitingNickname" class="room-code-number"></div>
+      </div>
+
+      <p id="waitingRoomInfo" class="subtitle"></p>
+    </div>
+  </div>
+
+  <!-- 3. 문제 풀이 화면 -->
+  <div id="questionScreen" class="container hidden">
+    <div class="card">
+      <div class="timer-text">
+        <span id="questionCounter">문제 1 / 10</span> · <span id="timerText">20초</span>
+      </div>
+      <div class="timer-wrapper">
+        <div id="timerBar" class="timer-bar"></div>
+      </div>
+
+      <h2 id="questionText" class="question-text"></h2>
+
+      <!-- 4지선다 버튼 영역 -->
+      <div id="optionsGrid" class="options-grid">
+        <button type="button" id="optBtn1" class="option-btn opt-1" data-choice="1">
+          <span>1.</span><span id="optText1"></span>
+        </button>
+        <button type="button" id="optBtn2" class="option-btn opt-2" data-choice="2">
+          <span>2.</span><span id="optText2"></span>
+        </button>
+        <button type="button" id="optBtn3" class="option-btn opt-3" data-choice="3">
+          <span>3.</span><span id="optText3"></span>
+        </button>
+        <button type="button" id="optBtn4" class="option-btn opt-4" data-choice="4">
+          <span>4.</span><span id="optText4"></span>
+        </button>
+      </div>
+
+      <!-- 제출 완료 또는 시간 종료 안내 -->
+      <div id="questionNotice" class="status-msg status-info hidden"></div>
+    </div>
+  </div>
+
+  <!-- 4. 중간 순위 화면 -->
+  <div id="leaderboardScreen" class="container-narrow hidden">
+    <div class="card text-center">
+      <h1 class="title-main">이번 문제 결과</h1>
+      <div id="roundResultBadge" class="status-msg status-info"></div>
+
+      <div class="room-code-box">
+        <div class="form-label">내 누적 점수</div>
+        <div id="lbMyScore" class="room-code-number">0점</div>
+      </div>
+
+      <p id="lbMyRank" class="title-main" style="font-size: 1.4rem;"></p>
+      <p class="subtitle">강사님이 다음 문제를 준비 중입니다.</p>
+    </div>
+  </div>
+
+  <!-- 5. 최종 결과 화면 -->
+  <div id="finishedScreen" class="container-narrow hidden">
+    <div class="card text-center">
+      <h1 class="title-main">퀴즈 종료!</h1>
+      <p class="subtitle">수고하셨습니다. 최종 성적을 확인해 보세요.</p>
+
+      <div class="room-code-box">
+        <div id="finalMedalRank" class="room-code-number"></div>
+        <div id="finalTotalScore" class="subtitle" style="margin-top: 10px; margin-bottom: 0;"></div>
+      </div>
+
+      <button type="button" id="leaveRoomBtn" class="btn btn-secondary">다른 퀴즈방 참여하기</button>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (필수 순서: app-compat -> database-compat -> firebase-config.js -> 페이지 스크립트) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+
+  <script>
+    const STORAGE_CODE_KEY = 'quiz_room_code';
+    const STORAGE_NICK_KEY = 'quiz_nickname';
+    const QUESTION_DURATION_SEC = 20;
+
+    // 화면 요소 참조
+    const joinScreen = document.getElementById('joinScreen');
+    const waitingScreen = document.getElementById('waitingScreen');
+    const questionScreen = document.getElementById('questionScreen');
+    const leaderboardScreen = document.getElementById('leaderboardScreen');
+    const finishedScreen = document.getElementById('finishedScreen');
+
+    const roomCodeInput = document.getElementById('roomCodeInput');
+    const nicknameInput = document.getElementById('nicknameInput');
+    const joinBtn = document.getElementById('joinBtn');
+    const joinErrorBox = document.getElementById('joinErrorBox');
+
+    const waitingNickname = document.getElementById('waitingNickname');
+    const waitingRoomInfo = document.getElementById('waitingRoomInfo');
+
+    const questionCounter = document.getElementById('questionCounter');
+    const timerText = document.getElementById('timerText');
+    const timerBar = document.getElementById('timerBar');
+    const questionText = document.getElementById('questionText');
+    const questionNotice = document.getElementById('questionNotice');
+    const optionButtons = [
+      document.getElementById('optBtn1'),
+      document.getElementById('optBtn2'),
+      document.getElementById('optBtn3'),
+      document.getElementById('optBtn4')
+    ];
+    const optionTexts = [
+      document.getElementById('optText1'),
+      document.getElementById('optText2'),
+      document.getElementById('optText3'),
+      document.getElementById('optText4')
+    ];
+
+    const roundResultBadge = document.getElementById('roundResultBadge');
+    const lbMyScore = document.getElementById('lbMyScore');
+    const lbMyRank = document.getElementById('lbMyRank');
+
+    const finalMedalRank = document.getElementById('finalMedalRank');
+    const finalTotalScore = document.getElementById('finalTotalScore');
+    const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+
+    // 서버 시간 오프셋 (밀리초 단위)
+    let serverTimeOffset = 0;
+    db.ref('.info/serverTimeOffset').on('value', (snap) => {
+      serverTimeOffset = snap.val() || 0;
+    });
+
+    // 현재 연결 상태 관리 변수
+    let activeCode = '';
+    let activeNickname = '';
+    let roomRef = null;
+    let roomListener = null;
+
+    // 같은 문제에 대해 타이머가 중복 실행되지 않도록 추적
+    let activeTimerQuestionIndex = null;
+    let timerIntervalId = null;
+    let latestRoomData = null;
+    let isSubmittingAnswer = false;
+
+    // 서버 기준 현재 시각(ms) 반환
+    function getServerNow() {
+      return Date.now() + serverTimeOffset;
+    }
+
+    // 지정된 화면만 표시
+    function showScreen(targetScreen) {
+      [joinScreen, waitingScreen, questionScreen, leaderboardScreen, finishedScreen].forEach((el) => {
+        el.classList.add('hidden');
+      });
+      targetScreen.classList.remove('hidden');
+    }
+
+    // 입장 오류 메시지 표시
+    function showJoinError(message) {
+      joinErrorBox.textContent = message;
+      joinErrorBox.classList.remove('hidden');
+    }
+
+    function hideJoinError() {
+      joinErrorBox.textContent = '';
+      joinErrorBox.classList.add('hidden');
+    }
+
+    // Firebase 경로에 사용할 수 없는 문자(. # $ [ ] /) 검사
+    function hasInvalidFirebaseKeyChars(str) {
+      return /[.#$\[\]/]/.test(str);
+    }
+
+    // Firebase에서 온 questions를 항상 배열로 변환
+    function normalizeQuestions(rawQuestions) {
+      if (!rawQuestions) return [];
+      return Array.isArray(rawQuestions) ? rawQuestions : Object.values(rawQuestions);
+    }
+
+    // 타이머 정리
+    function stopQuestionTimer() {
+      if (timerIntervalId !== null) {
+        clearInterval(timerIntervalId);
+        timerIntervalId = null;
+      }
+      activeTimerQuestionIndex = null;
+    }
+
+    // 기존 방 리스너 해제
+    function detachRoomListener() {
+      stopQuestionTimer();
+      if (roomRef && roomListener) {
+        roomRef.off('value', roomListener);
+      }
+      roomRef = null;
+      roomListener = null;
+      latestRoomData = null;
+    }
+
+    // 입장 화면으로 복귀 (저장된 세션 삭제 여부 선택)
+    function returnToJoinScreen(message, clearStorage = true) {
+      detachRoomListener();
+      if (clearStorage) {
+        localStorage.removeItem(STORAGE_CODE_KEY);
+        localStorage.removeItem(STORAGE_NICK_KEY);
+      }
+      activeCode = '';
+      activeNickname = '';
+      showScreen(joinScreen);
+      if (message) {
+        showJoinError(message);
+      }
+    }
+
+    // 전체 플레이어 점수 기준 내 순위 계산 (동점자는 같은 등수)
+    function calculateRank(playersObj, myNickname) {
+      if (!playersObj || !playersObj[myNickname]) {
+        return { rank: 1, total: 1, score: 0 };
+      }
+
+      const entries = Object.entries(playersObj).map(([nick, info]) => ({
+        nick,
+        score: Number(info && info.score) || 0
+      }));
+
+      entries.sort((a, b) => b.score - a.score);
+
+      let currentRank = 1;
+      for (let i = 0; i < entries.length; i++) {
+        if (i > 0 && entries[i].score < entries[i - 1].score) {
+          currentRank = i + 1;
+        }
+        if (entries[i].nick === myNickname) {
+          return {
+            rank: currentRank,
+            total: entries.length,
+            score: entries[i].score
+          };
+        }
+      }
+
+      return { rank: 1, total: entries.length, score: 0 };
+    }
+
+    // 남은 시간(초) 계산
+    function getRemainingSeconds(questionStartTime) {
+      if (!questionStartTime) return QUESTION_DURATION_SEC;
+      const elapsedSec = (getServerNow() - Number(questionStartTime)) / 1000;
+      const remaining = QUESTION_DURATION_SEC - elapsedSec;
+      return Math.max(0, remaining);
+    }
+
+    // 문제 화면의 버튼 잠금 및 안내 문구 갱신
+    function updateQuestionInteractionState(roomData, myPlayer) {
+      const currentQ = Number(roomData.currentQ) || 0;
+      const myLastQ = myPlayer ? Number(myPlayer.lastQ) : -1;
+      const alreadySubmitted = myLastQ === currentQ;
+      const remainingSec = getRemainingSeconds(roomData.questionStartTime);
+      const isTimeUp = remainingSec <= 0;
+
+      // 이미 제출했거나 시간이 끝났거나 제출 처리 중이면 버튼 잠금
+      const shouldLock = alreadySubmitted || isTimeUp || isSubmittingAnswer;
+      optionButtons.forEach((btn) => {
+        btn.disabled = shouldLock;
+      });
+
+      if (alreadySubmitted) {
+        questionNotice.textContent = '제출 완료! 다른 친구들을 기다리는 중...';
+        questionNotice.className = 'status-msg status-success';
+        questionNotice.classList.remove('hidden');
+      } else if (isTimeUp) {
+        questionNotice.textContent = '시간이 끝났어요';
+        questionNotice.className = 'status-msg status-error';
+        questionNotice.classList.remove('hidden');
+      } else {
+        questionNotice.classList.add('hidden');
+      }
+    }
+
+    // 20초 타이머 시작 (같은 문제 인덱스에서는 한 번만 시작)
+    function startQuestionTimerOnce(roomData, myPlayer) {
+      const currentQ = Number(roomData.currentQ) || 0;
+
+      if (activeTimerQuestionIndex === currentQ && timerIntervalId !== null) {
+        return;
+      }
+
+      stopQuestionTimer();
+      activeTimerQuestionIndex = currentQ;
+
+      const tick = () => {
+        if (!latestRoomData || latestRoomData.status !== 'question') {
+          stopQuestionTimer();
+          return;
+        }
+        const qIdx = Number(latestRoomData.currentQ) || 0;
+        if (qIdx !== currentQ) {
+          stopQuestionTimer();
+          return;
+        }
+
+        const remainingSec = getRemainingSeconds(latestRoomData.questionStartTime);
+        const displaySec = Math.ceil(remainingSec);
+        timerText.textContent = displaySec + '초';
+
+        const ratio = Math.max(0, Math.min(100, (remainingSec / QUESTION_DURATION_SEC) * 100));
+        timerBar.style.width = ratio + '%';
+
+        if (displaySec <= 5) {
+          timerBar.style.backgroundColor = '#ef4444';
+        } else if (displaySec <= 10) {
+          timerBar.style.backgroundColor = '#eab308';
+        } else {
+          timerBar.style.backgroundColor = '#6366f1';
+        }
+
+        const currentPlayers = latestRoomData.players || {};
+        updateQuestionInteractionState(latestRoomData, currentPlayers[activeNickname]);
+
+        if (remainingSec <= 0) {
+          clearInterval(timerIntervalId);
+          timerIntervalId = null;
+        }
+      };
+
+      tick();
+      timerIntervalId = setInterval(tick, 100);
+    }
+
+    // 방 상태에 따라 화면 렌더링
+    function renderRoomState(roomData) {
+      if (!roomData) {
+        returnToJoinScreen('퀴즈방이 종료되었거나 존재하지 않습니다.', true);
+        return;
+      }
+
+      const players = roomData.players || {};
+      const myPlayer = players[activeNickname];
+
+      if (!myPlayer) {
+        returnToJoinScreen('참가자 목록에서 닉네임을 찾을 수 없습니다. 다시 입장해 주세요.', true);
+        return;
+      }
+
+      latestRoomData = roomData;
+      const status = roomData.status;
+      const questions = normalizeQuestions(roomData.questions);
+      const currentQ = Number(roomData.currentQ) || 0;
+
+      if (status === 'waiting') {
+        stopQuestionTimer();
+        waitingNickname.textContent = activeNickname;
+        waitingRoomInfo.textContent = '방 코드: ' + activeCode + ' · 총 ' + questions.length + '문제';
+        showScreen(waitingScreen);
+        return;
+      }
+
+      if (status === 'question') {
+        const qItem = questions[currentQ];
+        if (!qItem) {
+          stopQuestionTimer();
+          showScreen(waitingScreen);
+          return;
+        }
+
+        const opts = Array.isArray(qItem.options) ? qItem.options : Object.values(qItem.options || {});
+        questionCounter.textContent = '문제 ' + (currentQ + 1) + ' / ' + questions.length;
+        questionText.textContent = qItem.q || '';
+
+        for (let i = 0; i < 4; i++) {
+          optionTexts[i].textContent = opts[i] !== undefined ? opts[i] : '';
+        }
+
+        showScreen(questionScreen);
+        startQuestionTimerOnce(roomData, myPlayer);
+        updateQuestionInteractionState(roomData, myPlayer);
+        return;
+      }
+
+      if (status === 'leaderboard') {
+        stopQuestionTimer();
+        const myLastQ = Number(myPlayer.lastQ);
+        const myLastScore = Number(myPlayer.lastScore) || 0;
+
+        if (myLastQ === currentQ && myLastScore > 0) {
+          roundResultBadge.textContent = '⭕ 정답! +' + myLastScore + '점';
+          roundResultBadge.className = 'status-msg status-success';
+        } else if (myLastQ === currentQ && myLastScore === 0) {
+          roundResultBadge.textContent = '❌ 아쉬워요!';
+          roundResultBadge.className = 'status-msg status-error';
+        } else {
+          roundResultBadge.textContent = '⏰ 시간 초과!';
+          roundResultBadge.className = 'status-msg status-info';
+        }
+
+        const rankInfo = calculateRank(players, activeNickname);
+        lbMyScore.textContent = rankInfo.score + '점';
+        lbMyRank.textContent = '현재 ' + rankInfo.rank + '위 / ' + rankInfo.total + '명';
+        showScreen(leaderboardScreen);
+        return;
+      }
+
+      if (status === 'finished') {
+        stopQuestionTimer();
+        const rankInfo = calculateRank(players, activeNickname);
+        let medalPrefix = '';
+        if (rankInfo.rank === 1) medalPrefix = '🥇 ';
+        else if (rankInfo.rank === 2) medalPrefix = '🥈 ';
+        else if (rankInfo.rank === 3) medalPrefix = '🥉 ';
+
+        finalMedalRank.textContent = medalPrefix + '최종 ' + rankInfo.rank + '위';
+        finalTotalScore.textContent = activeNickname + ' 님 · 총점 ' + rankInfo.score + '점 (전체 ' + rankInfo.total + '명)';
+        showScreen(finishedScreen);
+      }
+    }
+
+    // 방 실시간 구독 시작
+    function subscribeToRoom(code, nickname) {
+      detachRoomListener();
+      activeCode = code;
+      activeNickname = nickname;
+      roomRef = db.ref('rooms/' + code);
+
+      roomListener = (snapshot) => {
+        renderRoomState(snapshot.val());
+      };
+      roomRef.on('value', roomListener);
+    }
+
+    // 4지선다 버튼 클릭 처리
+    optionButtons.forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!latestRoomData || latestRoomData.status !== 'question') return;
+        if (!activeCode || !activeNickname || isSubmittingAnswer) return;
+
+        const players = latestRoomData.players || {};
+        const myPlayer = players[activeNickname];
+        const currentQ = Number(latestRoomData.currentQ) || 0;
+
+        // 이미 이번 문제에 제출했으면 중단
+        if (myPlayer && Number(myPlayer.lastQ) === currentQ) {
+          return;
+        }
+
+        // 남은 시간 확인
+        const remainingSec = getRemainingSeconds(latestRoomData.questionStartTime);
+        if (remainingSec <= 0) {
+          updateQuestionInteractionState(latestRoomData, myPlayer);
+          return;
+        }
+
+        // 즉시 모든 버튼 잠금
+        isSubmittingAnswer = true;
+        optionButtons.forEach((b) => { b.disabled = true; });
+
+        const selectedChoice = Number(btn.getAttribute('data-choice'));
+        const questions = normalizeQuestions(latestRoomData.questions);
+        const currentQuestion = questions[currentQ];
+        const correctAnswer = currentQuestion ? Number(currentQuestion.answer) : NaN;
+
+        let earnedScore = 0;
+        if (!isNaN(correctAnswer) && selectedChoice === correctAnswer) {
+          earnedScore = 500 + Math.round((remainingSec / QUESTION_DURATION_SEC) * 500);
+        }
+
+        try {
+          await db.ref('rooms/' + activeCode + '/players/' + activeNickname).update({
+            score: firebase.database.ServerValue.increment(earnedScore),
+            lastScore: earnedScore,
+            lastAnswer: selectedChoice,
+            lastQ: currentQ
+          });
+        } catch (err) {
+          // 전송 실패 시 다시 시도할 수 있도록 잠금 해제
+          isSubmittingAnswer = false;
+          updateQuestionInteractionState(latestRoomData, myPlayer);
+          return;
+        }
+
+        isSubmittingAnswer = false;
+      });
+    });
+
+    // '입장하기' 버튼 클릭 처리
+    joinBtn.addEventListener('click', async () => {
+      hideJoinError();
+
+      const code = roomCodeInput.value.trim();
+      const nickname = nicknameInput.value.trim();
+
+      if (!/^\d{4}$/.test(code)) {
+        showJoinError('4자리 숫자 방 코드를 입력해 주세요.');
+        return;
+      }
+
+      if (!nickname) {
+        showJoinError('닉네임을 입력해 주세요.');
+        return;
+      }
+
+      if (nickname.length > 10) {
+        showJoinError('닉네임은 최대 10자까지 입력할 수 있습니다.');
+        return;
+      }
+
+      if (hasInvalidFirebaseKeyChars(nickname)) {
+        showJoinError('닉네임에는 . # $ [ ] / 문자를 사용할 수 없습니다.');
+        return;
+      }
+
+      if (!firebaseConfig.databaseURL) {
+        showJoinError('firebase-config.js 설정이 완료되지 않았습니다.');
+        return;
+      }
+
+      joinBtn.disabled = true;
+
+      try {
+        // 방 존재 여부 및 상태 확인
+        const roomSnap = await db.ref('rooms/' + code).once('value');
+        if (!roomSnap.exists()) {
+          showJoinError('존재하지 않는 방 코드입니다. 코드를 다시 확인해 주세요.');
+          joinBtn.disabled = false;
+          return;
+        }
+
+        const roomVal = roomSnap.val();
+        if (roomVal.status === 'finished') {
+          showJoinError('이미 종료된 퀴즈방입니다.');
+          joinBtn.disabled = false;
+          return;
+        }
+
+        // transaction으로 해당 닉네임 슬롯이 비어 있을 때만 등록
+        const playerRef = db.ref('rooms/' + code + '/players/' + nickname);
+        const txResult = await playerRef.transaction((currentData) => {
+          if (currentData !== null) {
+            return; // 이미 존재하는 닉네임이면 중단(abort)
+          }
+          return {
+            score: 0,
+            lastScore: 0,
+            lastAnswer: 0,
+            lastQ: -1
+          };
+        });
+
+        if (!txResult.committed) {
+          showJoinError('이미 사용 중인 닉네임입니다. 다른 닉네임을 입력해 주세요.');
+          joinBtn.disabled = false;
+          return;
+        }
+
+        // 새로고침/재접속 대비 localStorage 저장
+        localStorage.setItem(STORAGE_CODE_KEY, code);
+        localStorage.setItem(STORAGE_NICK_KEY, nickname);
+
+        joinBtn.disabled = false;
+        subscribeToRoom(code, nickname);
+      } catch (err) {
+        showJoinError('입장 중 오류가 발생했습니다: ' + err.message);
+        joinBtn.disabled = false;
+      }
+    });
+
+    // '다른 퀴즈방 참여하기' 버튼 클릭 처리
+    leaveRoomBtn.addEventListener('click', () => {
+      returnToJoinScreen('', true);
+      roomCodeInput.value = '';
+      nicknameInput.value = '';
+    });
+
+    // 초기 진입 시 URL 쿼리(?code=1234) 및 localStorage 자동 재입장 처리
+    (async function init() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryCode = (urlParams.get('code') || '').trim();
+      if (/^\d{4}$/.test(queryCode)) {
+        roomCodeInput.value = queryCode;
+      }
+
+      const savedCode = (localStorage.getItem(STORAGE_CODE_KEY) || '').trim();
+      const savedNick = (localStorage.getItem(STORAGE_NICK_KEY) || '').trim();
+
+      if (savedCode && savedNick && !hasInvalidFirebaseKeyChars(savedNick) && firebaseConfig.databaseURL) {
+        try {
+          const [roomSnap, playerSnap] = await Promise.all([
+            db.ref('rooms/' + savedCode).once('value'),
+            db.ref('rooms/' + savedCode + '/players/' + savedNick).once('value')
+          ]);
+
+          if (roomSnap.exists() && playerSnap.exists()) {
+            roomCodeInput.value = savedCode;
+            nicknameInput.value = savedNick;
+            subscribeToRoom(savedCode, savedNick);
+            return;
+          }
+        } catch (err) {
+          // 자동 재입장 실패 시 일반 입장 화면 유지
+        }
+      }
+
+      showScreen(joinScreen);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,444 @@
+/* ==========================================
+   기본 초기화 및 전체 배경 설정
+========================================== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Pretendard', 'Malgun Gothic', '맑은 고딕', sans-serif;
+  background-color: #0f172a; /* 어두운 남색 배경 */
+  color: #f8fafc;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  line-height: 1.5;
+}
+
+/* 화면 요소를 숨길 때 사용하는 필수 유틸리티 클래스 */
+.hidden {
+  display: none !important;
+}
+
+/* ==========================================
+   레이아웃 컨테이너 및 카드
+========================================== */
+.container {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.container-narrow {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+.card {
+  background-color: #1e293b; /* 짙은 회색 카드 */
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+}
+
+.text-center {
+  text-align: center;
+}
+
+/* ==========================================
+   제목 및 안내 문구
+========================================== */
+.title-main {
+  font-size: 2rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+  color: #ffffff;
+}
+
+.subtitle {
+  font-size: 1rem;
+  color: #94a3b8;
+  margin-bottom: 24px;
+}
+
+.question-text {
+  font-size: clamp(1.4rem, 3vw, 2.2rem);
+  font-weight: 700;
+  text-align: center;
+  margin: 20px 0 28px;
+  word-break: keep-all;
+}
+
+/* ==========================================
+   입력창 및 버튼
+========================================== */
+.form-group {
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.input-box {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 1rem;
+  color: #f8fafc;
+  background-color: #0f172a;
+  border: 2px solid #334155;
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.input-box:focus {
+  border-color: #6366f1;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 15px 24px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: #6366f1; /* 보라색 기본 버튼 */
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.btn:hover:not(:disabled) {
+  background-color: #4f46e5;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.btn:disabled {
+  background-color: #475569;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.btn-secondary {
+  background-color: #334155;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: #475569;
+}
+
+/* ==========================================
+   상태 및 오류 메시지 알림창
+========================================== */
+.status-msg {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.status-info {
+  background-color: rgba(99, 102, 241, 0.15);
+  border: 1px solid #6366f1;
+  color: #c7d2fe;
+}
+
+.status-error {
+  background-color: rgba(239, 68, 68, 0.15);
+  border: 1px solid #ef4444;
+  color: #fecaca;
+}
+
+.status-success {
+  background-color: rgba(34, 197, 94, 0.15);
+  border: 1px solid #22c55e;
+  color: #bbf7d0;
+}
+
+/* ==========================================
+   대기실 방 코드 및 참가자 닉네임 배지 (2·3단계 공용)
+========================================== */
+.room-code-box {
+  background-color: #0f172a;
+  border: 2px dashed #6366f1;
+  border-radius: 14px;
+  padding: 20px;
+  margin: 20px 0;
+  text-align: center;
+}
+
+.room-code-number {
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  color: #818cf8;
+}
+
+.player-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: 20px 0;
+}
+
+.player-badge {
+  background-color: #334155;
+  color: #f8fafc;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 1rem;
+  border: 1px solid #475569;
+}
+
+/* ==========================================
+   20초 타이머 바 (2·3단계 공용)
+========================================== */
+.timer-wrapper {
+  width: 100%;
+  background-color: #0f172a;
+  border-radius: 999px;
+  height: 16px;
+  overflow: hidden;
+  border: 1px solid #334155;
+  margin-bottom: 12px;
+}
+
+.timer-bar {
+  height: 100%;
+  width: 100%;
+  background-color: #6366f1;
+  transition: width 0.2s linear, background-color 0.3s;
+}
+
+.timer-text {
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: right;
+  color: #cbd5e1;
+  margin-bottom: 10px;
+}
+
+/* ==========================================
+   카훗 스타일 2x2 보기 격자 및 4가지 선택지 색상 (2·3단계 공용)
+========================================== */
+.options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.option-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 20px;
+  border: none;
+  border-radius: 14px;
+  color: #ffffff;
+  font-size: clamp(1.1rem, 2.2vw, 1.45rem);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.28);
+  transition: transform 0.1s, opacity 0.2s, filter 0.2s;
+  word-break: keep-all;
+}
+
+.option-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.option-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
+}
+
+.option-btn:disabled {
+  cursor: default;
+}
+
+/* 4가지 선택지 고유 색상 */
+.opt-1 {
+  background-color: #e11d48; /* 빨강 */
+}
+
+.opt-2 {
+  background-color: #2563eb; /* 파랑 */
+}
+
+.opt-3 {
+  background-color: #d97706; /* 노랑(황토빛 골드) */
+}
+
+.opt-4 {
+  background-color: #16a34a; /* 초록 */
+}
+
+/* 정답 공개 시 오답 흐리게 / 정답 강조 */
+.option-dimmed {
+  opacity: 0.32;
+}
+
+.option-correct {
+  outline: 5px solid #ffffff;
+  transform: scale(1.02);
+}
+
+/* ==========================================
+   중간 순위표 줄 (3단계 공용)
+========================================== */
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.leaderboard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.leaderboard-rank {
+  display: inline-block;
+  width: 36px;
+  color: #818cf8;
+  font-weight: 900;
+}
+
+.leaderboard-name {
+  flex: 1;
+  text-align: left;
+  color: #f8fafc;
+}
+
+.leaderboard-score {
+  color: #38bdf8;
+  font-weight: 800;
+}
+
+/* ==========================================
+   최종 1·2·3등 시상대 (가운데 1등이 가장 높게)
+========================================== */
+.podium-container {
+  display: flex;
+  align-items: flex-end; /* 바닥 기준으로 단 높이 차이 표현 */
+  justify-content: center;
+  gap: 14px;
+  margin: 36px 0 24px;
+  min-height: 280px;
+}
+
+.podium-item {
+  flex: 1;
+  max-width: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.podium-player-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 4px;
+  word-break: break-all;
+}
+
+.podium-player-score {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 10px;
+}
+
+.podium-stand {
+  width: 100%;
+  border-radius: 14px 14px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+/* 1등: 가운데 위치, 가장 높음 */
+.podium-1 {
+  order: 2;
+}
+.podium-1 .podium-stand {
+  height: 190px;
+  background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+}
+
+/* 2등: 왼쪽 위치, 중간 높이 */
+.podium-2 {
+  order: 1;
+}
+.podium-2 .podium-stand {
+  height: 140px;
+  background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%);
+}
+
+/* 3등: 오른쪽 위치, 가장 낮음 */
+.podium-3 {
+  order: 3;
+}
+.podium-3 .podium-stand {
+  height: 100px;
+  background: linear-gradient(180deg, #fdba74 0%, #c2410c 100%);
+}
+
+/* ==========================================
+   반응형 처리 (모바일 화면 대응)
+========================================== */
+@media (max-width: 640px) {
+  .card {
+    padding: 22px 18px;
+  }
+
+  .options-grid {
+    grid-template-columns: 1fr; /* 모바일에서는 보기 1열 배치 */
+  }
+
+  .podium-container {
+    gap: 8px;
+    min-height: 240px;
+  }
+
+  .podium-1 .podium-stand { height: 160px; }
+  .podium-2 .podium-stand { height: 115px; }
+  .podium-3 .podium-stand { height: 85px; }
+}
